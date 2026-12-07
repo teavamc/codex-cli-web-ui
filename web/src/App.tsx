@@ -51,6 +51,7 @@ export function App() {
   const [pickerOpen, setPickerOpen] = useState(false)
   const [hideContext, setHideContext] = useState(false)
   const [changeFilter, setChangeFilter] = useState('')
+  const [pinnedIds, setPinnedIds] = useState<string[]>([])
 
   // 深色为主，和官方一致
   useEffect(() => {
@@ -74,6 +75,27 @@ export function App() {
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   }, [])
+
+  useEffect(() => {
+    fetch('/api/settings')
+      .then((response) => (response.ok ? response.json() : Promise.reject(new Error('http'))))
+      .then((data: { pinnedThreadIds?: string[] }) => setPinnedIds(data.pinnedThreadIds ?? []))
+      .catch(() => undefined)
+  }, [])
+
+  const togglePin = (threadId: string) => {
+    setPinnedIds((previous) => {
+      const next = previous.includes(threadId)
+        ? previous.filter((id) => id !== threadId)
+        : [...previous, threadId]
+      void fetch('/api/settings', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ pinnedThreadIds: next }),
+      }).catch(() => undefined)
+      return next
+    })
+  }
 
   useEffect(() => {
     fetch('/api/threads')
@@ -109,10 +131,11 @@ export function App() {
         {sidebarOpen ? (
           <Sidebar
             currentThreadId={chat.state.threadId}
+            pinnedIds={pinnedIds}
             onNew={() => void newChat()}
             onOpen={(id) => void chat.open(id)}
+            onTogglePin={togglePin}
             onOpenSettings={() => setSettingsOpen(true)}
-            onCollapse={() => setSidebarOpen(false)}
             onOpenProject={() => setPickerOpen(true)}
             refreshKey={refreshKey}
           />

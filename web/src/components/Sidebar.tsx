@@ -1,23 +1,25 @@
 /**
  * 左侧栏，结构对齐官方 Codex 桌面端：
- *   Codex 标题 + 图标行 → 项目（可折叠，项目下挂会话）→ 最近（扁平会话）
- * 底部是设置与用户。
+ *   新会话 → 置顶 → 项目（分组，可展开）→ 最近（打散）
  */
 import { useEffect, useMemo, useState } from 'react'
-import { ChevronDown, MoreHorizontal, PanelLeftClose, Plus, Search, Settings, SquarePen } from 'lucide-react'
+import { ChevronDown, MoreHorizontal, Pin, PinOff, Plus, Search, Settings, SquarePen } from 'lucide-react'
 
 export type ThreadSummary = { id: string; title: string; cwd: string; updatedAt: number }
 export type ProjectGroup = { path: string; name: string; threads: ThreadSummary[]; updatedAt: number }
 
 type SidebarProps = {
   currentThreadId: string
+  pinnedIds: string[]
   onNew: () => void
   onOpen: (threadId: string) => void
+  onTogglePin: (threadId: string) => void
   onOpenSettings: () => void
-  onCollapse: () => void
   onOpenProject: () => void
   refreshKey?: number
 }
+
+const PROJECT_PREVIEW = 4
 
 function when(timestamp: number): string {
   if (!timestamp) return ''
@@ -28,44 +30,35 @@ function when(timestamp: number): string {
   return `${Math.floor(seconds / 86400)} 天前`
 }
 
-const itemClass =
-  'flex w-full items-center gap-2 rounded-md px-2 py-[5px] text-left text-[12.5px] leading-5 transition-colors text-[#c8c8c8] hover:bg-white/[0.07]'
+const rowClass =
+  'group flex w-full items-center gap-2 rounded-lg px-2 py-[6px] text-left text-[12.5px] leading-5 transition-colors text-[#b9b9b9] hover:bg-white/[0.07]'
+
+const sectionTitle = 'flex items-center gap-1 px-2 pt-3 pb-1 text-[11px] font-medium tracking-wide text-white/35'
 
 export function Sidebar({
   currentThreadId,
+  pinnedIds,
   onNew,
   onOpen,
+  onTogglePin,
   onOpenSettings,
-  onCollapse,
   onOpenProject,
   refreshKey,
 }: SidebarProps) {
   const [projects, setProjects] = useState<ProjectGroup[]>([])
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({})
+  const [expanded, setExpanded] = useState<Record<string, boolean>>({})
   const [search, setSearch] = useState('')
   const [searching, setSearching] = useState(false)
-
-  useEffect(() => {
-    let cancelled = false
-    fetch('/api/threads')
-      .then((response) => (response.ok ? response.json() : Promise.reject(new Error('http'))))
-      .then((data: { projects?: ProjectGroup[] }) => {
-        if (!cancelled) setProjects(data.projects ?? [])
-      })
-      .catch(() => undefined)
-    return () => {
-      cancelled = true
-    }
-  }, [refreshKey])
-
-  const recent = useMemo(() => {
-    const all = projects.flatMap((project) => project.threads)
-    return all.sort((a, b) => b.updatedAt - a.updatedAt).slice(0, 8)
-  }, [projects])
-
   const [remoteResults, setRemoteResults] = useState<ThreadSummary[] | null>(null)
 
-  // 搜索走后端（覆盖本地还没加载的历史）
+  useEffect(() => {
+    fetch('/api/threads')
+      .then((response) => (response.ok ? response.json() : Promise.reject(new Error('http'))))
+      .then((data: { projects?: ProjectGroup[] }) => setProjects(data.projects ?? []))
+      .catch(() => undefined)
+  }, [refreshKey])
+
   useEffect(() => {
     const keyword = search.trim()
     if (!keyword) {
@@ -81,43 +74,58 @@ export function Sidebar({
     return () => clearTimeout(timer)
   }, [search])
 
-  const filtered = useMemo(() => {
-    if (remoteResults) {
-      return [
-        {
-          path: '__search__',
-          name: `搜索结果 (${remoteResults.length})`,
-          threads: remoteResults,
-          updatedAt: 0,
-        },
-      ]
-    }
-    return projects
-  }, [projects, remoteResults])
+  const allThreads = useMemo(() => {
+    const map = new Map<string, ThreadSummary>()
+    for (const project of projects) for (const thread of project.threads) map.set(thread.id, thread)
+    return [...map.values()]
+  }, [projects])
+
+  const pinned = useMemo(
+    () => pinnedIds.map((id) => allThreads.find((thread) => thread.id === id)).filter(Boolean) as ThreadSummary[],
+    [pinnedIds, allThreads],
+  )
+
+  const recent = useMemo(() => [...allThreads].sort((a, b) => b.updatedAt - a.updatedAt).slice(0, 10), [allThreads])
 
   const renderThread = (thread: ThreadSummary) => {
     const active = thread.id === currentThreadId
+    const isPinned = pinnedIds.includes(thread.id)
     return (
-      <button
-        key={thread.id}
-        type="button"
-        onClick={() => onOpen(thread.id)}
-        className={`${itemClass} ${active ? 'bg-white/[0.09] text-[#ececec]' : ''}`}
-        title={thread.title}
-      >
-        <span className="min-w-0 flex-1 truncate">{thread.title}</span>
-        <span className="shrink-0 text-[10.5px] text-white/35">{when(thread.updatedAt)}</span>
-      </button>
+      <div key={thread.id} className="group/row relative">
+        <button
+          type="button"
+          onClick={() => onOpen(thread.id)}
+          className={`${rowClass} ${active ? 'bg-white/[0.10] text-[#f2f2f2]' : ''} pr-9`}
+          title={`${thread.title}\n${thread.cwd}`}
+        >
+          <span className="min-w-0 flex-1 truncate">{thread.title}</span>
+          <span className="shrink-0 text-[10.5px] text-white/25 group-hover/row:opacity-0">{when(thread.updatedAt)}</span>
+        </button>
+        <button
+          type="button"
+          onClick={(event) => {
+            event.stopPropagation()
+            onTogglePin(thread.id)
+          }}
+          className="absolute top-1/2 right-1 -translate-y-1/2 rounded p-1 text-white/30 opacity-0 transition hover:bg-white/10 hover:text-white/80 group-hover/row:opacity-100"
+          title={isPinned ? '取消置顶' : '置顶'}
+          data-pin="1"
+        >
+          {isPinned ? <PinOff size={12} /> : <Pin size={12} />}
+        </button>
+      </div>
     )
   }
 
+  const searchingMode = remoteResults !== null
+
   return (
-    <aside className="flex h-full w-[280px] shrink-0 flex-col bg-[#141414] text-[#c8c8c8]">
-      {/* 顶部：标题 + 图标 */}
+    <aside className="flex h-full w-[280px] shrink-0 flex-col bg-[#141414] text-[#b9b9b9]">
+      {/* 顶部标题行 */}
       <div className="flex items-center gap-1 px-3 pt-3 pb-1">
         <span className="text-[13px] font-semibold text-white">Codex</span>
         <div className="ml-auto flex items-center gap-0.5">
-          <button type="button" onClick={onNew} className="rounded-md p-1.5 hover:bg-white/10" title="新对话">
+          <button type="button" onClick={onNew} className="rounded-md p-1.5 hover:bg-white/10" title="新会话">
             <SquarePen size={15} />
           </button>
           <button
@@ -134,6 +142,18 @@ export function Sidebar({
         </div>
       </div>
 
+      {/* 新会话 */}
+      <div className="px-2 pt-1.5">
+        <button
+          type="button"
+          onClick={onNew}
+          className="flex w-full items-center gap-2 rounded-lg px-2 py-[7px] text-[13px] font-medium text-[#e8e8e8] hover:bg-white/[0.07]"
+        >
+          <Plus size={15} className="text-white/50" />
+          新会话
+        </button>
+      </div>
+
       {searching ? (
         <div className="px-3 pt-2">
           <input
@@ -141,68 +161,98 @@ export function Sidebar({
             value={search}
             onChange={(event) => setSearch(event.target.value)}
             placeholder="搜索会话"
-            className="w-full rounded-md bg-white/[0.07] px-2 py-1.5 text-[12px] text-white outline-none placeholder:text-white/35"
+            className="w-full rounded-md bg-white/[0.07] px-2 py-1.5 text-[12px] text-white outline-none placeholder:text-white/30"
           />
         </div>
       ) : null}
 
-      <div className="no-scrollbar mt-2 min-h-0 flex-1 overflow-y-auto px-2">
-        {remoteResults ? (
+      <div className="no-scrollbar mt-1 min-h-0 flex-1 overflow-y-auto px-2 pb-2">
+        {searchingMode ? (
           <>
-            <div className="mt-2 mb-1 px-2 text-[11px] font-medium text-white/40">
-              搜索结果（{remoteResults.length}）
-            </div>
-            <div className="space-y-0.5">{remoteResults.map(renderThread)}</div>
+            <div className={sectionTitle}>搜索结果（{remoteResults?.length ?? 0}）</div>
+            <div className="space-y-0.5">{(remoteResults ?? []).map(renderThread)}</div>
           </>
         ) : (
           <>
-        {/* 最近 */}
-        <div className="mt-2 mb-1 px-2 text-[11px] font-medium text-white/40">最近</div>
-        <div className="space-y-0.5">{recent.map(renderThread)}</div>
+            {pinned.length > 0 ? (
+              <>
+                <div className={sectionTitle}>
+                  置顶
+                  <span className="ml-auto text-[10px] text-white/25">{pinned.length}</span>
+                </div>
+                <div className="space-y-0.5">{pinned.map(renderThread)}</div>
+              </>
+            ) : null}
 
-        {/* 项目 */}
-        <div className="mt-4 mb-1 flex items-center gap-1 px-2 text-[11px] font-medium text-white/40">
-          项目
-          <button
-            type="button"
-            onClick={onOpenProject}
-            className="ml-auto rounded p-0.5 hover:bg-white/10"
-            title="打开项目"
-          >
-            <Plus size={12} />
-          </button>
-        </div>
-        {filtered.map((project) => {
-          const open = !collapsed[project.path]
-          return (
-            <div key={project.path} className="mb-0.5">
+            <div className={`${sectionTitle} ${pinned.length ? 'mt-2' : ''}`}>
+              项目
               <button
                 type="button"
-                onClick={() => setCollapsed((prev) => ({ ...prev, [project.path]: open }))}
-                className={itemClass}
-                title={project.path}
+                onClick={onOpenProject}
+                className="ml-auto rounded p-0.5 hover:bg-white/10"
+                title="打开项目"
               >
-                <ChevronDown size={12} className={`shrink-0 text-white/40 transition ${open ? '' : '-rotate-90'}`} />
-                <span className="min-w-0 flex-1 truncate">{project.name}</span>
-                <span className="text-[10.5px] text-white/30">{project.threads.length}</span>
+                <Plus size={12} />
               </button>
-              {open ? <div className="ml-4 space-y-0.5">{project.threads.map(renderThread)}</div> : null}
             </div>
-          )
-        })}
+
+            {projects.map((project) => {
+              const open = !collapsed[project.path]
+              const showAll = expanded[project.path]
+              const visible = showAll ? project.threads : project.threads.slice(0, PROJECT_PREVIEW)
+              const hidden = project.threads.length - visible.length
+              return (
+                <div key={project.path} className="mb-0.5">
+                  <button
+                    type="button"
+                    onClick={() => setCollapsed((prev) => ({ ...prev, [project.path]: open }))}
+                    className={rowClass}
+                    title={project.path}
+                  >
+                    <ChevronDown
+                      size={12}
+                      className={`shrink-0 text-white/35 transition ${open ? '' : '-rotate-90'}`}
+                    />
+                    <span className="min-w-0 flex-1 truncate">{project.name}</span>
+                    <span className="shrink-0 text-[10.5px] text-white/25">{project.threads.length}</span>
+                  </button>
+                  {open ? (
+                    <div className="ml-3 space-y-0.5 border-l border-white/[0.06] pl-1.5">
+                      {visible.map(renderThread)}
+                      {hidden > 0 ? (
+                        <button
+                          type="button"
+                          onClick={() => setExpanded((prev) => ({ ...prev, [project.path]: true }))}
+                          className="w-full rounded-md px-2 py-1 text-left text-[11.5px] text-white/35 hover:bg-white/[0.05] hover:text-white/60"
+                        >
+                          展开显示（还有 {hidden} 条）
+                        </button>
+                      ) : null}
+                      {showAll && project.threads.length > PROJECT_PREVIEW ? (
+                        <button
+                          type="button"
+                          onClick={() => setExpanded((prev) => ({ ...prev, [project.path]: false }))}
+                          className="w-full rounded-md px-2 py-1 text-left text-[11.5px] text-white/35 hover:bg-white/[0.05] hover:text-white/60"
+                        >
+                          收起
+                        </button>
+                      ) : null}
+                    </div>
+                  ) : null}
+                </div>
+              )
+            })}
+
+            <div className={`${sectionTitle} mt-3`}>最近</div>
+            <div className="space-y-0.5">{recent.map(renderThread)}</div>
           </>
         )}
       </div>
 
-      {/* 底部 */}
-      <div className="border-t border-white/10 px-2 py-2">
-        <button type="button" onClick={onOpenSettings} className={itemClass}>
+      <div className="border-t border-white/[0.07] px-2 py-2">
+        <button type="button" onClick={onOpenSettings} className={rowClass}>
           <Settings size={14} />
           设置
-        </button>
-        <button type="button" onClick={onCollapse} className={itemClass}>
-          <PanelLeftClose size={14} />
-          收起侧栏
         </button>
       </div>
     </aside>

@@ -32,6 +32,7 @@ type Settings = {
   sandbox: string
   defaultCwd: string
   theme: 'system' | 'light' | 'dark'
+  pinnedThreadIds: string[]
 }
 const DEFAULT_SETTINGS: Settings = {
   model: 'deepseek-v4-1-flash-261017',
@@ -40,6 +41,7 @@ const DEFAULT_SETTINGS: Settings = {
   sandbox: 'danger-full-access',
   defaultCwd: DEFAULT_CWD,
   theme: 'dark',
+  pinnedThreadIds: [],
 }
 function readSettings(): Settings {
   try {
