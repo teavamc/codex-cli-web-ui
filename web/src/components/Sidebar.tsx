@@ -3,7 +3,7 @@
  *   新会话 → 置顶 → 项目（分组，可展开）→ 最近（打散）
  */
 import { useEffect, useMemo, useState } from 'react'
-import { ChevronDown, MoreHorizontal, Pin, PinOff, Plus, Search, Settings, SquarePen } from 'lucide-react'
+import { ChevronDown, MoreHorizontal, PanelLeftClose, Pin, PinOff, Plus, Search, Settings, SquarePen } from 'lucide-react'
 
 export type ThreadSummary = { id: string; title: string; cwd: string; updatedAt: number }
 export type ProjectGroup = { path: string; name: string; threads: ThreadSummary[]; updatedAt: number }
@@ -16,6 +16,7 @@ type SidebarProps = {
   onTogglePin: (threadId: string) => void
   onOpenSettings: () => void
   onOpenProject: () => void
+  onCollapse: () => void
   refreshKey?: number
 }
 
@@ -43,6 +44,7 @@ export function Sidebar({
   onTogglePin,
   onOpenSettings,
   onOpenProject,
+  onCollapse,
   refreshKey,
 }: SidebarProps) {
   const [projects, setProjects] = useState<ProjectGroup[]>([])
@@ -125,6 +127,9 @@ export function Sidebar({
       <div className="flex items-center gap-1 px-3 pt-3 pb-1">
         <span className="text-[13px] font-semibold text-white">Codex</span>
         <div className="ml-auto flex items-center gap-0.5">
+          <button type="button" onClick={onCollapse} className="rounded-md p-1.5 hover:bg-white/10" title="收起侧栏">
+            <PanelLeftClose size={15} />
+          </button>
           <button type="button" onClick={onNew} className="rounded-md p-1.5 hover:bg-white/10" title="新会话">
             <SquarePen size={15} />
           </button>

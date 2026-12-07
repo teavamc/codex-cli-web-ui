@@ -137,6 +137,7 @@ export function App() {
             onTogglePin={togglePin}
             onOpenSettings={() => setSettingsOpen(true)}
             onOpenProject={() => setPickerOpen(true)}
+            onCollapse={() => setSidebarOpen(false)}
             refreshKey={refreshKey}
           />
         ) : null}
