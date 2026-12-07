@@ -133,6 +133,9 @@ export function Sidebar({
           <button type="button" onClick={onNew} className="rounded-md p-1.5 hover:bg-white/10" title="新会话">
             <SquarePen size={15} />
           </button>
+          <button type="button" className="rounded-md p-1.5 hover:bg-white/10" title="更多">
+            <MoreHorizontal size={15} />
+          </button>
           <button
             type="button"
             onClick={() => setSearching((value) => !value)}
@@ -140,9 +143,6 @@ export function Sidebar({
             title="搜索"
           >
             <Search size={15} />
-          </button>
-          <button type="button" className="rounded-md p-1.5 hover:bg-white/10" title="更多">
-            <MoreHorizontal size={15} />
           </button>
         </div>
       </div>
