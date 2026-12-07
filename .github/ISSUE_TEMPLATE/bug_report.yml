@@ -1,0 +1,38 @@
+name: Bug report
+description: Something is broken
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: Thanks for the report! Please fill in as much as you can.
+  - type: input
+    id: version
+    attributes:
+      label: codex-cli-web-ui version / commit
+      placeholder: "0.1.0 or commit sha"
+  - type: input
+    id: codex
+    attributes:
+      label: codex CLI version
+      placeholder: "output of `codex --version`"
+  - type: input
+    id: env
+    attributes:
+      label: OS / Node version
+      placeholder: "macOS 15 / Node 22.3"
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. ...
+        2. ...
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected vs actual
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs / screenshots
+      render: shell

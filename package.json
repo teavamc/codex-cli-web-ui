@@ -1,5 +1,5 @@
 {
-  "name": "codex-web",
+  "name": "codex-cli-web-ui",
   "private": true,
   "version": "0.1.0",
   "type": "module",
@@ -8,7 +8,9 @@
     "server": "tsx watch server/index.ts",
     "web": "vite --config web/vite.config.ts",
     "dev": "concurrently -n server,web -c cyan,magenta \"npm:server\" \"npm:web\"",
-    "build": "tsc -p server/tsconfig.json --noEmit && vite build --config web/vite.config.ts"
+    "build": "vite build --config web/vite.config.ts",
+    "start": "tsx server/index.ts",
+    "typecheck": "tsc -p server/tsconfig.json --noEmit && tsc -p web/tsconfig.json --noEmit"
   },
   "devDependencies": {
     "@types/node": "^22.10.2",
@@ -16,7 +18,6 @@
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^4.3.4",
     "concurrently": "^9.1.0",
-    "tsx": "^4.19.2",
     "typescript": "^5.7.2",
     "vite": "^6.0.5"
   },
@@ -34,6 +35,44 @@
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
     "tailwind-merge": "^3.7.3",
-    "tailwindcss": "^4.0.0"
-  }
+    "tailwindcss": "^4.0.0",
+    "tsx": "^4.19.2"
+  },
+  "description": "A Codex-shaped web UI for the OpenAI Codex CLI — sidebar, tool cards, diffs, approvals.",
+  "license": "MIT",
+  "bin": {
+    "codex-cli-web-ui": "bin/codex-cli-web-ui.js"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "files": [
+    "bin/",
+    "server/",
+    "web/src/",
+    "web/index.html",
+    "web/vite.config.ts",
+    "web/tsconfig.json",
+    "protocol/",
+    "README.md",
+    "LICENSE"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/teavamc/codex-cli-web-ui.git"
+  },
+  "homepage": "https://github.com/teavamc/codex-cli-web-ui#readme",
+  "bugs": {
+    "url": "https://github.com/teavamc/codex-cli-web-ui/issues"
+  },
+  "keywords": [
+    "codex",
+    "openai",
+    "codex-cli",
+    "web-ui",
+    "coding-agent",
+    "ai",
+    "cli",
+    "react"
+  ]
 }
