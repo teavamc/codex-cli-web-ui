@@ -475,6 +475,21 @@ async function main(): Promise<void> {
 }
 
 main().catch((error: Error) => {
-  console.error('[codex-web] 启动失败:', error.message)
+  if (/ENOENT/.test(error.message)) {
+    console.error(
+      [
+        '[codex-cli-web-ui] 找不到 codex 可执行文件。',
+        '',
+        '请先安装并配置 Codex CLI：',
+        '  npm install -g @openai/codex',
+        '  codex --version           # 确认在 PATH 里',
+        '  codex login               # 或配置 ~/.codex/config.toml 使用自定义模型端点',
+        '',
+        '如果 codex 装在自定义路径，用 CODEX_BIN=/path/to/codex 指定。',
+      ].join('\n'),
+    )
+  } else {
+    console.error('[codex-cli-web-ui] 启动失败:', error.message)
+  }
   process.exit(1)
 })

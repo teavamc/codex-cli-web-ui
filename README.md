@@ -72,6 +72,17 @@ server on <http://127.0.0.1:3120>.
 npx github:teavamc/codex-cli-web-ui --port 4000 --cwd ~/code --update
 ```
 
+<details>
+<summary>China / slow GitHub? use the mirror</summary>
+
+```bash
+curl -fsSL https://gh-proxy.com/https://raw.githubusercontent.com/teavamc/codex-cli-web-ui/main/install.sh | bash
+
+# npx 也可以加镜像
+npm_config_registry=https://registry.npmmirror.com npx -y github:teavamc/codex-cli-web-ui
+```
+</details>
+
 ### From source
 
 ```bash
@@ -107,6 +118,9 @@ npm install -g @openai/codex
 codex --version
 ```
 
+> **Tip:** `codex` must be on `PATH` (check with `which codex`). If it lives somewhere unusual, set
+> `CODEX_BIN=/absolute/path/to/codex`.
+>
 > **Tip:** if the UI starts a thread but tools fail with a sandbox error (e.g. containers without
 > user namespaces), set `sandbox_mode = "danger-full-access"` in `~/.codex/config.toml`.
 
